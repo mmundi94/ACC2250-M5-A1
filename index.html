@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Assisted Financial Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#0B5394;
+  --maroon:#741B47;
+  --teal:#134F5C;
+  --violet:#582FC1;
+  --yellow:#FFFF02;
+
+  --ink:#1E2933;
+  --muted:#5A6773;
+  --line:#E1E8EC;
+  --panel:#FFFFFF;
+  --wash:#F1F6F7;
+  --wash2:#E7F0F1;
+
+  --up:#15774E;
+  --up-bg:#E5F4EC;
+  --down:#9A2436;
+  --down-bg:#FBE9EC;
+  --flat:#7A6A00;
+  --flat-bg:#FBF7D6;
+
+  --font:'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --radius:16px;
+  --shadow:0 12px 34px rgba(20,45,55,.10);
+  --shadow-sm:0 4px 14px rgba(20,45,55,.08);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:var(--font);
+  color:var(--ink);
+  background:var(--wash);
+  line-height:1.55;
+  position:relative;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  opacity:.045;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:22px 20px 72px;}
+
+/* ---------- Masthead ---------- */
+.masthead{
+  position:relative;overflow:hidden;border-radius:22px;padding:34px 32px 30px;color:#fff;
+  background:linear-gradient(120deg, var(--teal) 0%, #0f5f6f 46%, var(--blue) 100%);
+  box-shadow:var(--shadow);
+}
+.masthead::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+}
+.mast-inner{position:relative;z-index:2;}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+  font-weight:600;color:#fff;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+  padding:6px 12px;border-radius:999px;
+}
+.eyebrow svg{width:15px;height:15px;}
+.masthead h1{margin:16px 0 8px;font-size:2.1rem;font-weight:800;letter-spacing:-.01em;line-height:1.1;}
+.masthead p.lede{margin:0;max-width:660px;font-size:1.02rem;color:rgba(255,255,255,.93);font-weight:400;}
+.mast-tag{
+  display:inline-flex;align-items:center;gap:9px;margin-top:18px;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);border-radius:12px;padding:9px 14px;
+  font-size:.9rem;font-weight:500;color:#fff;
+}
+.mast-tag svg{width:18px;height:18px;color:var(--yellow);flex:0 0 auto;}
+
+/* ---------- Progress rail ---------- */
+.rail{position:relative;margin:24px 4px 6px;padding:0 6px;}
+.rail-track{position:absolute;top:19px;left:24px;right:24px;height:4px;background:var(--wash2);border-radius:999px;}
+.rail-fill{position:absolute;top:19px;left:24px;height:4px;background:linear-gradient(90deg,var(--teal),var(--blue));border-radius:999px;width:0;transition:width .35s ease;}
+.rail-nodes{position:relative;display:flex;justify-content:space-between;}
+.node{display:flex;flex-direction:column;align-items:center;gap:7px;flex:1 1 0;text-align:center;}
+.node .circ{
+  width:38px;height:38px;border-radius:50%;background:var(--panel);border:2px solid var(--line);
+  display:grid;place-items:center;font-weight:700;color:var(--muted);font-size:.92rem;
+  box-shadow:var(--shadow-sm);transition:.2s;
+}
+.node .lab{font-size:.74rem;font-weight:600;color:var(--muted);max-width:92px;line-height:1.25;}
+.node.active .circ{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 4px rgba(255,255,2,.55);}
+.node.active .lab{color:var(--blue);}
+.node.done .circ{background:var(--teal);border-color:var(--teal);color:#fff;}
+.node.done .lab{color:var(--teal);}
+.node .circ svg{width:17px;height:17px;}
+
+/* ---------- Cards ---------- */
+.stage{margin-top:20px;}
+.card{
+  position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow-sm);padding:26px 26px;margin-bottom:16px;overflow:hidden;
+}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:var(--accent,var(--teal));}
+.s1{--accent:var(--teal);}
+.s2{--accent:var(--blue);}
+.s3{--accent:var(--violet);}
+.s4{--accent:var(--maroon);}
+.s5{--accent:linear-gradient(90deg,var(--teal),var(--blue));}
+.card h2{margin:6px 0 4px;font-size:1.34rem;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:12px;}
+.card h2 .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto;background:var(--accent,var(--teal));}
+.card h2 .ic svg{width:20px;height:20px;color:#fff;}
+.card .sub{margin:0 0 18px;color:var(--muted);font-size:.96rem;}
+.mini{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+
+/* ---------- Dashboard grid ---------- */
+.dash{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:2px 0 20px;}
+.kpi{border:1px solid var(--line);border-radius:13px;padding:14px 15px;background:linear-gradient(180deg,#fff,#FAFCFC);}
+.kpi .name{font-size:.78rem;font-weight:600;color:var(--muted);letter-spacing:.02em;}
+.kpi .now{font-size:1.5rem;font-weight:800;margin:4px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+.kpi .was{font-size:.78rem;color:var(--muted);}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:3px 9px;border-radius:999px;
+  font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.chip svg{width:13px;height:13px;}
+.chip.up{background:var(--up-bg);color:var(--up);}
+.chip.down{background:var(--down-bg);color:var(--down);}
+.chip.flat{background:var(--flat-bg);color:var(--flat);}
+
+/* ---------- Question blocks ---------- */
+.qblock{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--wash);margin-bottom:14px;}
+.qblock .qh{font-weight:600;font-size:1rem;margin:0 0 4px;display:flex;gap:9px;align-items:flex-start;}
+.qblock .qh .num{flex:0 0 auto;width:24px;height:24px;border-radius:7px;background:var(--accent,var(--teal));color:#fff;display:grid;place-items:center;font-size:.8rem;font-weight:700;}
+.qblock .qmeta{margin:0 0 12px 33px;font-size:.85rem;color:var(--muted);}
+
+.choices{display:flex;flex-direction:column;gap:9px;}
+.choice{
+  display:flex;align-items:flex-start;gap:11px;border:1.5px solid var(--line);background:#fff;border-radius:11px;
+  padding:12px 14px;cursor:pointer;font:inherit;font-size:.93rem;text-align:left;color:var(--ink);transition:.15s;width:100%;
+}
+.choice .box{
+  flex:0 0 auto;width:20px;height:20px;border-radius:6px;border:2px solid var(--line);margin-top:1px;
+  display:grid;place-items:center;transition:.15s;
+}
+.choice .box svg{width:13px;height:13px;color:#fff;opacity:0;}
+.choice.pick{border-color:var(--accent,var(--teal));background:var(--wash2);}
+.choice.pick .box{background:var(--accent,var(--teal));border-color:var(--accent,var(--teal));}
+.choice.pick .box svg{opacity:1;}
+.choice.correct{border-color:var(--up);background:var(--up-bg);}
+.choice.correct .box{background:var(--up);border-color:var(--up);}
+.choice.correct .box svg{opacity:1;}
+.choice.wrong{border-color:var(--down);background:var(--down-bg);}
+.choice.wrong .box{background:var(--down);border-color:var(--down);}
+.choice.wrong .box svg{opacity:1;}
+.choice.miss{border-color:var(--up);border-style:dashed;}
+.choice:disabled{cursor:default;}
+.choice .tick-cap{margin-left:auto;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding-left:8px;white-space:nowrap;}
+.cap-ok{color:var(--up);}
+.cap-no{color:var(--down);}
+
+/* capability chip options */
+.caps{display:flex;flex-wrap:wrap;gap:8px;}
+.capbtn{
+  border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 13px;font:inherit;font-size:.86rem;
+  font-weight:600;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;gap:7px;transition:.15s;
+}
+.capbtn svg{width:15px;height:15px;}
+.capbtn:hover:not(:disabled){border-color:var(--accent,var(--blue));}
+.capbtn.pick{border-color:var(--accent,var(--blue));background:var(--wash2);}
+.capbtn.correct{border-color:var(--up);background:var(--up-bg);color:var(--up);}
+.capbtn.wrong{border-color:var(--down);background:var(--down-bg);color:var(--down);}
+.capbtn:disabled{cursor:default;}
+
+/* investigate tiles */
+.invtile{border:1px solid var(--line);border-radius:13px;padding:0;margin-bottom:12px;overflow:hidden;background:#fff;}
+.invtop{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;}
+.invtop .tic{width:36px;height:36px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;color:#fff;}
+.invtop .tic svg{width:18px;height:18px;}
+.invtop .tt{font-weight:600;font-size:.98rem;}
+.invtop .reveal{margin-left:auto;font-size:.8rem;font-weight:600;color:var(--violet);display:inline-flex;align-items:center;gap:5px;}
+.invtop .reveal svg{width:15px;height:15px;transition:transform .2s;}
+.invtile.open .invtop .reveal svg{transform:rotate(180deg);}
+.invbody{display:none;padding:0 16px 16px;}
+.invtile.open .invbody{display:block;}
+.driver{background:var(--wash);border-left:4px solid var(--violet);border-radius:9px;padding:11px 14px;font-size:.9rem;margin-bottom:12px;}
+.tagq{font-size:.86rem;font-weight:600;margin:0 0 8px;}
+.tagbtns{display:flex;gap:8px;flex-wrap:wrap;}
+.tagbtn{
+  flex:1 1 150px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font:inherit;
+  font-size:.86rem;font-weight:600;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.15s;
+}
+.tagbtn svg{width:15px;height:15px;}
+.tagbtn:hover:not(:disabled){border-color:var(--violet);}
+.tagbtn.pick{border-color:var(--violet);background:var(--wash2);}
+.tagbtn.correct{border-color:var(--up);background:var(--up-bg);color:var(--up);}
+.tagbtn.wrong{border-color:var(--down);background:var(--down-bg);color:var(--down);}
+.tagbtn:disabled{cursor:default;}
+
+/* label task (stage 4) */
+.stmt{border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:11px;background:#fff;}
+.stmt .txt{font-size:.92rem;margin:0 0 10px;}
+.lblbtns{display:flex;gap:7px;flex-wrap:wrap;}
+.lblbtn{
+  flex:1 1 120px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:8px 10px;font:inherit;
+  font-size:.82rem;font-weight:600;cursor:pointer;color:var(--ink);transition:.15s;
+}
+.lblbtn:hover:not(:disabled){border-color:var(--maroon);}
+.lblbtn.pick{border-color:var(--maroon);background:var(--wash2);}
+.lblbtn.correct{border-color:var(--up);background:var(--up-bg);color:var(--up);}
+.lblbtn.wrong{border-color:var(--down);background:var(--down-bg);color:var(--down);}
+.lblbtn:disabled{cursor:default;}
+
+/* feedback */
+.fb{margin-top:14px;border-radius:12px;padding:14px 16px;font-size:.92rem;display:none;border:1px solid transparent;}
+.fb.show{display:block;}
+.fb.ok{background:var(--up-bg);border-color:#BFE6D0;color:#124A34;}
+.fb.warn{background:var(--flat-bg);border-color:#EAE0A6;color:#5E4E00;}
+.fb.bad{background:var(--down-bg);border-color:#F1C6CD;color:#6E1F2C;}
+.fb .h{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:3px;}
+.fb .h svg{width:17px;height:17px;flex:0 0 auto;}
+.fb p{margin:.3em 0 0;}
+
+/* buttons */
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center;}
+.btn{border:none;border-radius:11px;padding:13px 22px;font:inherit;font-weight:700;font-size:.96rem;cursor:pointer;display:inline-flex;align-items:center;gap:9px;transition:.12s;}
+.btn svg{width:17px;height:17px;}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(11,83,148,.26);}
+.btn-primary:hover:not(:disabled){box-shadow:0 9px 22px rgba(11,83,148,.32);}
+.btn-teal{background:var(--teal);color:#fff;box-shadow:0 6px 16px rgba(19,79,92,.26);}
+.btn-teal:hover:not(:disabled){box-shadow:0 9px 22px rgba(19,79,92,.32);}
+.btn-ghost{background:#fff;color:var(--blue);border:1.5px solid var(--line);}
+.btn-ghost:hover:not(:disabled){border-color:var(--blue);}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;}
+.hint{font-size:.84rem;color:var(--muted);}
+
+/* stage 5 brief */
+.brief-doc{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;}
+.brief-hd{background:linear-gradient(120deg,var(--teal),var(--blue));color:#fff;padding:18px 20px;}
+.brief-hd .t{font-weight:700;font-size:1.1rem;}
+.brief-hd .m{font-size:.82rem;opacity:.9;margin-top:2px;}
+.brief-sec{padding:16px 20px;border-bottom:1px solid var(--line);}
+.brief-sec:last-child{border-bottom:none;}
+.brief-sec h3{margin:0 0 8px;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--blue);display:flex;align-items:center;gap:8px;}
+.brief-sec h3 svg{width:16px;height:16px;}
+.brief-sec ul{margin:0;padding-left:18px;}
+.brief-sec li{margin:6px 0;font-size:.92rem;}
+.score-band{
+  display:flex;align-items:center;gap:14px;background:var(--wash);border:1px solid var(--line);border-radius:13px;
+  padding:16px 18px;margin-bottom:16px;
+}
+.score-ring{width:58px;height:58px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--teal) var(--deg,0deg), var(--wash2) 0);}
+.score-ring span{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;font-size:.95rem;color:var(--teal);}
+.score-txt .big{font-weight:700;font-size:1.02rem;}
+.score-txt .sm{font-size:.86rem;color:var(--muted);}
+
+[hidden]{display:none !important;}
+.footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:26px;}
+
+@media (max-width:720px){
+  .dash{grid-template-columns:repeat(2,1fr);}
+  .node .lab{display:none;}
+}
+@media (max-width:600px){
+  .masthead{padding:26px 20px;}
+  .masthead h1{font-size:1.62rem;}
+  .card{padding:20px 17px;}
+  .dash{grid-template-columns:1fr;}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ MASTHEAD ============ -->
+  <header class="masthead">
+    <div class="mast-inner">
+      <span class="eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+        ACC2250 &middot; Module 5 &middot; Practice Activity
+      </span>
+      <h1>AI-Assisted Financial Review</h1>
+      <p class="lede">You are a manager at Meridian Home Products. Digital finance tools have surfaced this quarter's numbers. Move from raw signals to a clear, actionable recommendation, and decide where human judgment still leads.</p>
+      <span class="mast-tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l-1 3M15 18l1 3"/><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 12l3-3 2 2 4-5"/></svg>
+        Detect the signal, investigate the driver, interpret the context, then act
+      </span>
+    </div>
+  </header>
+
+  <!-- ============ PROGRESS RAIL ============ -->
+  <nav class="rail" aria-label="Progress">
+    <div class="rail-track"></div>
+    <div class="rail-fill" id="railFill"></div>
+    <div class="rail-nodes">
+      <div class="node active" id="n1"><span class="circ">1</span><span class="lab">Review the dashboard</span></div>
+      <div class="node" id="n2"><span class="circ">2</span><span class="lab">Pick the tool</span></div>
+      <div class="node" id="n3"><span class="circ">3</span><span class="lab">Investigate drivers</span></div>
+      <div class="node" id="n4"><span class="circ">4</span><span class="lab">Build the insight</span></div>
+      <div class="node" id="n5"><span class="circ">5</span><span class="lab">Management brief</span></div>
+    </div>
+  </nav>
+
+  <!-- ============ STAGE 1 ============ -->
+  <section class="stage" id="stage1">
+    <div class="card s1">
+      <span class="mini">Stage 1</span>
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>Review the dashboard</h2>
+      <p class="sub">Meridian's business intelligence dashboard compares the current quarter with the same quarter last year. Read the signals, then judge what deserves the most management attention.</p>
+
+      <div class="dash" id="dash"></div>
+
+      <div class="qblock">
+        <p class="qh"><span class="num">?</span><span>Revenue rose 9.8% this quarter. Based on the dashboard, which of these deserve management attention? Select all that apply, then submit.</span></p>
+        <div class="choices" id="s1choices"></div>
+        <div class="fb" id="s1fb"></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-teal" id="s1submit" disabled>Check my selection
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></button>
+        <button class="btn btn-primary" id="s1next" hidden>Next: pick the tool
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <span class="hint" id="s1hint">Choose one or more signals to enable the check.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 2 ============ -->
+  <section class="stage" id="stage2" hidden>
+    <div class="card s2">
+      <span class="mini">Stage 2</span>
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2 4 4 .6-3 3 .7 4L12 16l-3.7 1.6.7-4-3-3 4-.6z"/><path d="M5 20h14"/></svg></span>Select the digital capability</h2>
+      <p class="sub">Different digital capabilities fit different tasks. For each task below, choose the capability that fits best. Managers pick the right tool for the problem, not whatever is available.</p>
+      <div id="s2list"></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="s2next" disabled>Next: investigate the drivers
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <span class="hint" id="s2hint">Answer all four tasks to continue.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 3 ============ -->
+  <section class="stage" id="stage3" hidden>
+    <div class="card s3">
+      <span class="mini">Stage 3</span>
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg></span>Investigate the drivers</h2>
+      <p class="sub">Open each signal to reveal the underlying story, then decide whether the cause is temporary and likely to reverse on its own, or ongoing and in need of a management decision.</p>
+      <div id="s3list"></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="s3next" disabled>Next: build the insight
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <span class="hint" id="s3hint">Open all four signals and classify each to continue.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 4 ============ -->
+  <section class="stage" id="stage4" hidden>
+    <div class="card s4">
+      <span class="mini">Stage 4</span>
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 00-4 10.5c.7.7 1 1.2 1 2.5h6c0-1.3.3-1.8 1-2.5A6 6 0 0012 3z"/></svg></span>Build the insight</h2>
+      <p class="sub">A strong insight connects the financial evidence, its likely cause, and a specific management action. For each issue, label every statement as a signal, an interpretation, or an actionable insight.</p>
+      <div id="s4list"></div>
+      <div class="actions">
+        <button class="btn btn-primary" id="s4next" disabled>Next: the management brief
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <span class="hint" id="s4hint">Label every statement across the three issues to continue.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAGE 5 ============ -->
+  <section class="stage" id="stage5" hidden>
+    <div class="card s5">
+      <span class="mini">Stage 5</span>
+      <h2><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></span>Management brief</h2>
+      <p class="sub">Here is the review your analysis supports, framed the way a manager would brief leadership.</p>
+
+      <div class="score-band">
+        <div class="score-ring" id="scoreRing"><span id="scorePct">0%</span></div>
+        <div class="score-txt">
+          <div class="big" id="scoreBig">You worked through all five stages.</div>
+          <div class="sm" id="scoreSm"></div>
+        </div>
+      </div>
+
+      <div class="brief-doc">
+        <div class="brief-hd">
+          <div class="t">Meridian Home Products &middot; Quarterly Financial Review</div>
+          <div class="m">Prepared with digital finance tools, reviewed by management</div>
+        </div>
+        <div class="brief-sec">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l5-6 3 3 4-6 4 5"/></svg>Most significant signals</h3>
+          <ul>
+            <li>Revenue rose 9.8% to $12.3M, but gross margin fell 4.1 points to 32.5%, so profitability did not follow the top line.</li>
+            <li>Operating income fell 35.7% to $0.9M as operating expenses rose 14.8% to $3.1M.</li>
+            <li>Inventory rose 23.1% to $6.4M, more than twice the rate of revenue growth.</li>
+          </ul>
+        </div>
+        <div class="brief-sec">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Underlying drivers</h3>
+          <ul>
+            <li>Margin pressure is structural: most revenue growth came from a lower-margin value cookware line.</li>
+            <li>Inventory buildup is concentrated in two slower-moving categories, an ongoing purchasing question.</li>
+            <li>Part of the expense increase is temporary: expedited shipping followed a supplier disruption, and marketing rose for a planned product launch.</li>
+          </ul>
+        </div>
+        <div class="brief-sec">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Recommended management actions</h3>
+          <ul>
+            <li>Review pricing and product mix on the value cookware line before treating the margin decline as permanent.</li>
+            <li>Reassess upcoming purchase quantities for the two slow-moving categories and monitor turnover before committing more working capital.</li>
+            <li>Confirm whether freight costs are returning to normal before revising the cost forecast, and separate the planned launch marketing from recurring spend.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-ghost" id="restart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6"/><path d="M20 9A8 8 0 006 5.3L4 7"/><path d="M20 20v-6h-6"/><path d="M4 15a8 8 0 0014 3.7l2-1.7"/></svg>
+          Restart the activity
+        </button>
+        <span class="hint">AI supports the analysis. The manager remains accountable for the decision.</span>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer">Nexford University &middot; ACC2250 Accounting for Managers &middot; Practice activity</p>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ------- shared icons ------- */
+  var ICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+  var ICX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+  var ICI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>';
+  function fbIcon(ok){ return ok?ICK:ICI; }
+
+  var score = { got:0, total:0 };
+  function tally(ok){ score.total++; if(ok) score.got++; }
+
+  /* ================= STAGE 1 ================= */
+  var kpis = [
+    {name:"Revenue", now:"$12.3M", was:"from $11.2M", d:"+9.8%", dir:"up", good:true},
+    {name:"Gross Profit", now:"$4.0M", was:"from $4.1M", d:"-2.4%", dir:"down", good:false},
+    {name:"Gross Margin", now:"32.5%", was:"from 36.6%", d:"-4.1 pts", dir:"down", good:false},
+    {name:"Operating Expenses", now:"$3.1M", was:"from $2.7M", d:"+14.8%", dir:"up", good:false},
+    {name:"Operating Income", now:"$0.9M", was:"from $1.4M", d:"-35.7%", dir:"down", good:false},
+    {name:"Inventory", now:"$6.4M", was:"from $5.2M", d:"+23.1%", dir:"up", good:false}
+  ];
+  var arrowUp = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+  var arrowDn = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
+  var dash = document.getElementById('dash');
+  kpis.forEach(function(k){
+    var cls = k.dir === 'up' ? 'up' : 'down';
+    var arrow = k.dir === 'up' ? arrowUp : arrowDn;
+    var el = document.createElement('div');
+    el.className = 'kpi';
+    el.innerHTML = '<div class="name">'+k.name+'</div><div class="now">'+k.now+'</div><div class="was">'+k.was+'</div>'+
+      '<span class="chip '+cls+'">'+arrow+k.d+'</span>';
+    dash.appendChild(el);
+  });
+
+  var s1opts = [
+    {t:"Gross margin fell 4.1 points even though revenue grew, so the extra sales are not turning into profit.", correct:true},
+    {t:"Operating income dropped 35.7% while revenue grew, a sign expenses are outrunning the top line.", correct:true},
+    {t:"Inventory rose 23.1%, more than twice the pace of revenue, which can tie up cash.", correct:true},
+    {t:"Revenue growth of 9.8% by itself confirms the quarter was strong and needs no further review.", correct:false}
+  ];
+  var s1picked = {}, s1locked=false;
+  var s1c = document.getElementById('s1choices');
+  s1opts.forEach(function(o,i){
+    var b = document.createElement('button');
+    b.className='choice'; b.type='button';
+    b.innerHTML='<span class="box">'+ICK+'</span><span>'+o.t+'</span>';
+    b.addEventListener('click', function(){
+      if(s1locked) return;
+      if(s1picked[i]){ delete s1picked[i]; b.classList.remove('pick'); }
+      else { s1picked[i]=true; b.classList.add('pick'); }
+      document.getElementById('s1submit').disabled = Object.keys(s1picked).length===0;
+    });
+    s1c.appendChild(b);
+  });
+  document.getElementById('s1submit').addEventListener('click', function(){
+    if(s1locked) return; s1locked=true;
+    var buttons = s1c.querySelectorAll('.choice');
+    var allRight = true;
+    buttons.forEach(function(b,i){
+      b.disabled=true; b.classList.remove('pick');
+      var picked = !!s1picked[i], corr = s1opts[i].correct;
+      var cap = document.createElement('span'); cap.className='tick-cap';
+      if(corr && picked){ b.classList.add('correct'); cap.className+=' cap-ok'; cap.textContent='Correct pick'; }
+      else if(corr && !picked){ b.classList.add('miss'); cap.className+=' cap-ok'; cap.textContent='Should be picked'; allRight=false; }
+      else if(!corr && picked){ b.classList.add('wrong'); cap.className+=' cap-no'; cap.textContent='Not a concern'; allRight=false; }
+      else { cap.textContent=''; }
+      if(cap.textContent) b.appendChild(cap);
+    });
+    tally(allRight);
+    var fb=document.getElementById('s1fb');
+    fb.className='fb show '+(allRight?'ok':'warn');
+    fb.innerHTML='<div class="h">'+fbIcon(allRight)+(allRight?'Signals identified':'Recorded')+'</div>'+
+      '<p>The three concerns are the falling margin, the falling operating income, and the fast inventory buildup. Revenue growth on its own is not evidence of a strong quarter, because margin and income moved the other way. A good manager reads the relationships between signals, not one number in isolation.</p>';
+    this.hidden=true; document.getElementById('s1hint').hidden=true;
+    document.getElementById('s1next').hidden=false;
+  });
+  document.getElementById('s1next').addEventListener('click', function(){ goTo(2); });
+
+  /* ================= STAGE 2 ================= */
+  var capIcons = {
+    bi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16v-6"/></svg>',
+    pred:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 4h5v5"/></svg>',
+    gen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>',
+    model:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>',
+    rpa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V5M9 5h6M9 13h.01M15 13h.01"/></svg>',
+    ml:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="6" r="1.6"/><circle cx="5" cy="18" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M6.4 7l4 4M17.6 7l-4 4M6.4 17l4-4M17.6 17l-4-4"/></svg>'
+  };
+  var capNames = {bi:"Business Intelligence", pred:"Predictive Analytics", gen:"Generative AI", model:"Financial Modeling", rpa:"RPA", ml:"Machine Learning"};
+  var s2tasks = [
+    {q:"Monitor revenue, margin, expenses, and inventory and identify where performance changed.", correct:"bi",
+     fb:"Business Intelligence dashboards track and visualize performance so managers can see where the numbers moved and where to investigate."},
+    {q:"Estimate whether inventory could keep accumulating if current sales and purchasing patterns continue.", correct:"pred",
+     fb:"Predictive Analytics uses historical data and relevant variables to estimate future outcomes such as inventory and demand."},
+    {q:"Prepare a concise written explanation of the major financial changes after the numbers have been reviewed.", correct:"gen",
+     fb:"Generative AI drafts summaries and management commentary once the analysis is done, turning findings into clear communication."},
+    {q:"Test how changes in pricing, costs, or purchasing assumptions could affect future financial results.", correct:"model",
+     fb:"Financial Modeling tests how changes in assumptions affect results, letting managers evaluate scenarios before deciding."}
+  ];
+  var capOrder = ["bi","pred","gen","model","rpa","ml"];
+  var s2done = {};
+  var s2list = document.getElementById('s2list');
+  s2tasks.forEach(function(t,ti){
+    var block=document.createElement('div'); block.className='qblock';
+    var caps='';
+    capOrder.forEach(function(c){
+      caps+='<button class="capbtn" type="button" data-c="'+c+'">'+capIcons[c]+capNames[c]+'</button>';
+    });
+    block.innerHTML='<p class="qh"><span class="num">'+(ti+1)+'</span><span>'+t.q+'</span></p>'+
+      '<div class="qmeta">Choose the one capability that fits this task.</div>'+
+      '<div class="caps">'+caps+'</div><div class="fb" data-fb></div>';
+    s2list.appendChild(block);
+    var btns=block.querySelectorAll('.capbtn');
+    var fb=block.querySelector('[data-fb]');
+    btns.forEach(function(b){
+      b.addEventListener('click', function(){
+        if(s2done[ti]) return;
+        var c=b.getAttribute('data-c'); var ok=(c===t.correct);
+        s2done[ti]=true;
+        btns.forEach(function(x){
+          x.disabled=true;
+          if(x.getAttribute('data-c')===t.correct) x.classList.add('correct');
+        });
+        if(!ok) b.classList.add('wrong');
+        tally(ok);
+        fb.className='fb show '+(ok?'ok':'warn');
+        fb.innerHTML='<div class="h">'+fbIcon(ok)+(ok?'Good fit':'Recorded')+'</div><p>'+
+          (ok?'':'The best fit is '+capNames[t.correct]+'. ')+t.fb+'</p>';
+        if(Object.keys(s2done).length===s2tasks.length){
+          document.getElementById('s2next').disabled=false;
+          document.getElementById('s2hint').textContent='All four recorded. Continue.';
+        }
+      });
+    });
+  });
+  document.getElementById('s2next').addEventListener('click', function(){ goTo(3); });
+
+  /* ================= STAGE 3 ================= */
+  var s3items = [
+    {key:"rev", color:"var(--blue)", title:"Revenue grew 9.8%",
+     ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 3 7-8"/><path d="M15 6h5v5"/></svg>',
+     driver:"Most of the growth came from a new value-priced cookware line that sells at lower margins than Meridian's core products.",
+     correct:"ongoing",
+     fbOk:"Right. A lasting shift toward a lower-margin line is a structural change to the mix, so management has a pricing and product decision to make.",
+     fbNo:"This one is ongoing. A lasting shift toward a lower-margin product line changes the mix structurally, so it calls for a management decision rather than waiting for it to reverse."},
+    {key:"inv", color:"var(--teal)", title:"Inventory grew 23.1%",
+     ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>',
+     driver:"The buildup is concentrated in two slower-moving product categories rather than spread across the catalog.",
+     correct:"ongoing",
+     fbOk:"Right. Stock piling up in slow-moving categories ties up working capital and needs a purchasing review, so it is an ongoing management concern.",
+     fbNo:"This one is ongoing. Stock piling up in slow-moving categories ties up cash and will not fix itself, so it calls for a purchasing review."},
+    {key:"log", color:"var(--violet)", title:"Logistics costs increased",
+     ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="7" cy="17" r="1.6"/><circle cx="17" cy="17" r="1.6"/></svg>',
+     driver:"The increase came from temporary expedited shipping used after a one-time supplier disruption.",
+     correct:"temporary",
+     fbOk:"Right. Expedited shipping after a one-time disruption should fade as freight returns to normal, so this is temporary.",
+     fbNo:"This one is temporary. The expedited shipping followed a one-time supplier disruption and should ease as freight returns to normal."},
+    {key:"mkt", color:"var(--maroon)", title:"Marketing spending increased",
+     ic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l14-6v14L3 13z"/><path d="M17 8a3 3 0 010 6"/></svg>',
+     driver:"The higher spend supported a planned product launch scheduled for this quarter.",
+     correct:"temporary",
+     fbOk:"Right. A planned launch is a known, one-time reason, so this spike is expected and temporary rather than a new baseline.",
+     fbNo:"This one is temporary. A planned launch is a known, one-time reason, so this spike is expected rather than a permanent rise in spending."}
+  ];
+  var s3state = {};
+  var s3list = document.getElementById('s3list');
+  s3items.forEach(function(it){
+    var tile=document.createElement('div'); tile.className='invtile';
+    tile.innerHTML=
+      '<div class="invtop"><span class="tic" style="background:'+it.color+'">'+it.ic+'</span>'+
+      '<span class="tt">'+it.title+'</span>'+
+      '<span class="reveal">Investigate <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>'+
+      '<div class="invbody">'+
+        '<div class="driver">'+it.driver+'</div>'+
+        '<p class="tagq">Is this cause temporary and likely to reverse, or ongoing and needing a decision?</p>'+
+        '<div class="tagbtns">'+
+          '<button class="tagbtn" type="button" data-v="temporary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Temporary</button>'+
+          '<button class="tagbtn" type="button" data-v="ongoing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>Ongoing</button>'+
+        '</div>'+
+        '<div class="fb" data-fb></div>'+
+      '</div>';
+    s3list.appendChild(tile);
+    var top=tile.querySelector('.invtop');
+    top.addEventListener('click', function(){
+      tile.classList.toggle('open');
+      if(!s3state[it.key]) s3state[it.key]={opened:true};
+      else s3state[it.key].opened=true;
+      checkS3();
+    });
+    var btns=tile.querySelectorAll('.tagbtn');
+    var fb=tile.querySelector('[data-fb]');
+    btns.forEach(function(b){
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        if(s3state[it.key] && s3state[it.key].answered) return;
+        var v=b.getAttribute('data-v'); var ok=(v===it.correct);
+        s3state[it.key]=Object.assign({}, s3state[it.key], {opened:true, answered:true});
+        btns.forEach(function(x){
+          x.disabled=true;
+          if(x.getAttribute('data-v')===it.correct) x.classList.add('correct');
+        });
+        if(!ok) b.classList.add('wrong');
+        tally(ok);
+        fb.className='fb show '+(ok?'ok':'warn');
+        fb.innerHTML='<div class="h">'+fbIcon(ok)+(ok?'Good read':'Recorded')+'</div><p>'+(ok?it.fbOk:it.fbNo)+'</p>';
+        checkS3();
+      });
+    });
+  });
+  function checkS3(){
+    var answered=0;
+    s3items.forEach(function(it){ if(s3state[it.key] && s3state[it.key].answered) answered++; });
+    if(answered===s3items.length){
+      document.getElementById('s3next').disabled=false;
+      document.getElementById('s3hint').textContent='All four signals classified. Continue.';
+    }
+  }
+  document.getElementById('s3next').addEventListener('click', function(){ goTo(4); });
+
+  /* ================= STAGE 4 ================= */
+  var LBL = {sig:"Signal", interp:"Interpretation", insight:"Actionable insight"};
+  var s4issues = [
+    {issue:"Gross margin decline",
+     stmts:[
+      {t:"Gross margin fell 4.1 points, from 36.6% to 32.5%.", ans:"sig"},
+      {t:"Margin fell largely because growth came from a lower-margin value cookware line.", ans:"interp"},
+      {t:"Because the shift toward the lower-margin line looks lasting, management should review pricing and mix on that line before treating the decline as permanent.", ans:"insight"}
+     ]},
+    {issue:"Inventory growth",
+     stmts:[
+      {t:"Inventory rose 23.1%, from $5.2M to $6.4M.", ans:"sig"},
+      {t:"The increase is concentrated in two slower-moving product categories.", ans:"interp"},
+      {t:"Management should review upcoming purchase quantities for those two categories and monitor turnover before committing more working capital.", ans:"insight"}
+     ]},
+    {issue:"Operating expense increase",
+     stmts:[
+      {t:"Operating expenses rose 14.8%, from $2.7M to $3.1M.", ans:"sig"},
+      {t:"Part of the rise is temporary expedited freight plus planned launch marketing.", ans:"interp"},
+      {t:"Management should confirm freight is normalizing and separate one-time launch spend before revising the cost forecast.", ans:"insight"}
+     ]}
+  ];
+  var s4state = {};
+  var s4total = 0;
+  var s4list = document.getElementById('s4list');
+  s4issues.forEach(function(iss, ii){
+    var block=document.createElement('div'); block.className='qblock';
+    var html='<p class="qh"><span class="num">'+(ii+1)+'</span><span>'+iss.issue+'</span></p>'+
+      '<div class="qmeta">Label each statement below.</div>';
+    iss.stmts.forEach(function(s, si){
+      s4total++;
+      html+='<div class="stmt" data-ii="'+ii+'" data-si="'+si+'"><p class="txt">'+s.t+'</p><div class="lblbtns">'+
+        '<button class="lblbtn" type="button" data-a="sig">Signal</button>'+
+        '<button class="lblbtn" type="button" data-a="interp">Interpretation</button>'+
+        '<button class="lblbtn" type="button" data-a="insight">Actionable insight</button>'+
+        '</div><div class="fb" data-fb></div></div>';
+    });
+    block.innerHTML=html;
+    s4list.appendChild(block);
+  });
+  var s4answered = 0;
+  s4list.querySelectorAll('.stmt').forEach(function(st){
+    var ii=+st.getAttribute('data-ii'), si=+st.getAttribute('data-si');
+    var ans=s4issues[ii].stmts[si].ans;
+    var btns=st.querySelectorAll('.lblbtn');
+    var fb=st.querySelector('[data-fb]');
+    var key=ii+'-'+si;
+    btns.forEach(function(b){
+      b.addEventListener('click', function(){
+        if(s4state[key]) return;
+        var a=b.getAttribute('data-a'); var ok=(a===ans);
+        s4state[key]=true; s4answered++;
+        btns.forEach(function(x){
+          x.disabled=true;
+          if(x.getAttribute('data-a')===ans) x.classList.add('correct');
+        });
+        if(!ok) b.classList.add('wrong');
+        tally(ok);
+        fb.className='fb show '+(ok?'ok':'warn');
+        fb.innerHTML='<div class="h">'+fbIcon(ok)+(ok?'Correct label':'Recorded')+'</div><p>'+
+          (ok?'This is '+(ans==='insight'?'an':'a')+' '+LBL[ans].toLowerCase()+'.':'This statement is '+(ans==='insight'?'an':'a')+' '+LBL[ans].toLowerCase()+'. A signal states what changed, an interpretation explains why, and an actionable insight adds what management should do next.')+'</p>';
+        if(s4answered===s4total){
+          document.getElementById('s4next').disabled=false;
+          document.getElementById('s4hint').textContent='All statements labeled. Continue to the brief.';
+        }
+      });
+    });
+  });
+  document.getElementById('s4next').addEventListener('click', function(){ buildScore(); goTo(5); });
+
+  /* ================= STAGE 5 ================= */
+  function buildScore(){
+    var pct = score.total ? Math.round((score.got/score.total)*100) : 0;
+    document.getElementById('scorePct').textContent = pct+'%';
+    document.getElementById('scoreRing').style.setProperty('--deg', (pct*3.6)+'deg');
+    document.getElementById('scoreBig').textContent = 'You analyzed '+score.got+' of '+score.total+' checks correctly.';
+    var msg;
+    if(pct===100) msg='A complete read of the quarter: every signal, driver, and action lined up.';
+    else if(pct>=70) msg='A solid review. Revisit any items you missed to sharpen the link from evidence to action.';
+    else msg='You have worked the full sequence. Try again to strengthen how you move from signal to driver to action.';
+    document.getElementById('scoreSm').textContent = msg;
+  }
+
+  /* ================= NAV ================= */
+  var fills = ['0%','25%','50%','75%','100%'];
+  function goTo(n){
+    for(var i=1;i<=5;i++){
+      document.getElementById('stage'+i).hidden = (i!==n);
+      var nd=document.getElementById('n'+i);
+      nd.classList.remove('active','done');
+      if(i<n) nd.classList.add('done');
+      else if(i===n) nd.classList.add('active');
+    }
+    var railFill=document.getElementById('railFill');
+    railFill.style.width='calc(('+(n-1)+' / 4) * (100% - 48px))';
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  document.getElementById('restart').addEventListener('click', function(){ location.reload(); });
+
+})();
+</script>
+</body>
+</html>
